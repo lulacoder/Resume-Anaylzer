@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { DM_Sans, Outfit } from 'next/font/google';
+import { DM_Sans, Lora } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import { PerformanceProvider } from '@/components/PerformanceProvider';
 import { OptimizedPageTransition } from '@/components/PageTransition';
 
-// Warm, friendly fonts for coral theme
+// Readable text and editorial display type
 const dmSans = DM_Sans({ 
   subsets: ['latin'],
   display: 'swap',
@@ -13,11 +13,11 @@ const dmSans = DM_Sans({
   weight: ['400', '500', '600', '700'],
 });
 
-const outfit = Outfit({ 
+const lora = Lora({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-display',
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '500', '600', '700'],
 });
 
 export const metadata: Metadata = {
@@ -79,7 +79,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${outfit.variable}`}>
+    <html lang="en" className={`${dmSans.variable} ${lora.variable}`}>
       <head>
         {/* PWA meta tags */}
         <meta name="application-name" content="Resume Analyzer" />

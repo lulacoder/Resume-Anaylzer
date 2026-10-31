@@ -7,7 +7,6 @@ import {
     CardContent,
     CardHeader,
     CardTitle,
-    CardDescription,
     Badge,
     Progress,
     cn
@@ -323,38 +322,38 @@ export function EnhancedAnalysisResult({ analysis }: EnhancedAnalysisResultProps
     }
 
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <Card variant="elevated">
-                <CardHeader>
-                    <CardTitle className="text-xl">
-                        {analysis.job_title || 'Resume Analysis'}
-                    </CardTitle>
-                    <CardDescription>
-                        Analyzed on {new Date(analysis.created_at).toLocaleDateString()} •
-                        Confidence: {enhancedData.analysis_metadata.confidence_score}%
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="mb-4">
-                        <h3 className="font-medium mb-2">Executive Summary</h3>
-                        <p className="text-sm text-muted-foreground">{enhancedData.summary}</p>
-                    </div>
-
-                    {/* Overall Score */}
-                    <div className="flex flex-col gap-4 rounded-lg border bg-primary/5 p-4 sm:flex-row sm:items-center">
-                        <div className="text-center">
-                            <div className="text-3xl font-bold text-primary">
-                                {enhancedData.overall_score}%
-                            </div>
-                            <div className="text-xs text-muted-foreground">Overall Match</div>
+        <div className="editorial-report space-y-6">
+            <section className="editorial-summary" aria-label="Resume analysis summary">
+                <div className="editorial-score" style={{ background: `conic-gradient(var(--editorial-green) ${Math.max(0, Math.min(100, enhancedData.overall_score))}%, var(--editorial-rule) 0)` }}>
+                    <div><strong>{enhancedData.overall_score}%</strong><span>Match score</span></div>
+                </div>
+                <div className="editorial-summary-copy">
+                    <p className="editorial-eyebrow">Resume analysis</p>
+                    <h2>{analysis.job_title || 'Resume analysis'}</h2>
+                    <p>{enhancedData.summary}</p>
+                    <p className="editorial-meta">Analyzed {new Date(analysis.created_at).toLocaleDateString()} · Confidence {enhancedData.analysis_metadata.confidence_score}%</p>
+                </div>
+            </section>
+            <div className="editorial-highlights">
+                <section>
+                    <h3>Your strengths</h3>
+                    {enhancedData.strengths.length ? enhancedData.strengths.map((strength, index) => (
+                        <div className="editorial-item" key={index}>
+                            <span className="editorial-marker" aria-hidden="true">✓</span>
+                            <div><h4>{strength.title}</h4><p>{strength.description}</p></div>
                         </div>
-                        <div className="flex-1">
-                            <Progress value={enhancedData.overall_score} className="h-3" />
+                    )) : <p className="editorial-empty">No strengths identified yet.</p>}
+                </section>
+                <section>
+                    <h3>Top improvements</h3>
+                    {enhancedData.improvements.length ? [...enhancedData.improvements].sort((a, b) => b.priority - a.priority).slice(0, 3).map((item, index) => (
+                        <div className="editorial-item" key={index}>
+                            <span className="editorial-marker editorial-marker-warm" aria-hidden="true">{index + 1}</span>
+                            <div><h4>{item.title}</h4><p>{item.description}</p></div>
                         </div>
-                    </div>
-                </CardContent>
-            </Card>
+                    )) : <p className="editorial-empty">No improvements identified yet.</p>}
+                </section>
+            </div>
 
             {/* Detailed Scores */}
             <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">

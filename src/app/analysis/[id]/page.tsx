@@ -29,7 +29,7 @@ export default async function AnalysisDetailPage({ params }: { params: Promise<{
   }
 
   return (
-    <div className="container mx-auto p-4 max-w-7xl">
+    <div className="editorial-page container mx-auto p-4 max-w-7xl">
       <div className="mb-6">
         <Link href="/dashboard">
           <Button variant="ghost" size="sm" className="mb-4">
@@ -40,7 +40,7 @@ export default async function AnalysisDetailPage({ params }: { params: Promise<{
         
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
           <div>
-            <h1 className="text-3xl font-bold">{analysis.job_title || 'Untitled Analysis'}</h1>
+            <h1 className="font-display text-4xl font-semibold tracking-tight">{analysis.job_title || 'Untitled Analysis'}</h1>
             <p className="text-muted-foreground">
               Analyzed on {new Date(analysis.created_at).toLocaleDateString()}
             </p>
@@ -48,21 +48,21 @@ export default async function AnalysisDetailPage({ params }: { params: Promise<{
           
           <div className="flex flex-wrap gap-3">
             <Link href={`/analysis/${id}/coach`}>
-              <Button variant="outline" className="border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-400 dark:hover:bg-amber-950">
+              <Button variant="outline" className="border-primary/40 text-primary hover:bg-primary/10">
                 <Bot className="h-4 w-4 mr-2" />
                 Open AI Coach
               </Button>
             </Link>
             {analysis.improved_sections ? (
               <Link href={`/analysis/${id}/rewrite`}>
-                <Button className="bg-amber-600 hover:bg-amber-700 text-white">
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
                   <Sparkles className="h-4 w-4 mr-2" />
                   View Improved Resume
                 </Button>
               </Link>
             ) : (
               <Link href={`/analysis/${id}/rewrite`}>
-                <Button variant="outline" className="border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-400 dark:hover:bg-amber-950">
+                <Button variant="outline" className="border-primary/40 text-primary hover:bg-primary/10">
                   <Sparkles className="h-4 w-4 mr-2" />
                   Improve Resume
                 </Button>
@@ -80,11 +80,11 @@ export default async function AnalysisDetailPage({ params }: { params: Promise<{
           <AnalysisResult analysis={analysis} />
         </div>
         <div className="space-y-4 xl:sticky xl:top-6">
-          <Card className="overflow-hidden border-amber-200 bg-gradient-to-b from-amber-50 via-background to-background dark:border-amber-800 dark:from-amber-950/20">
+          <Card className="overflow-hidden border-border bg-card">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-3">
-                <div className="rounded-2xl bg-amber-100 p-3 dark:bg-amber-900/40">
-                  <Bot className="h-5 w-5 text-amber-700 dark:text-amber-300" />
+                <div className="rounded-2xl bg-primary/10 p-3">
+                  <Bot className="h-5 w-5 text-primary" />
                 </div>
                 <div>
                   <CardTitle className="text-lg">AI Resume Coach</CardTitle>
