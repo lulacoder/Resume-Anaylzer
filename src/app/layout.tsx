@@ -3,7 +3,6 @@ import { DM_Sans, Lora } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import { PerformanceProvider } from '@/components/PerformanceProvider';
-import { OptimizedPageTransition } from '@/components/PageTransition';
 
 // Readable text and editorial display type
 const dmSans = DM_Sans({ 
@@ -94,9 +93,7 @@ export default function RootLayout({
         <PerformanceProvider>
           <Navbar />
           <main>
-            <OptimizedPageTransition>
-              {children}
-            </OptimizedPageTransition>
+            {children}
           </main>
         </PerformanceProvider>
       </body>

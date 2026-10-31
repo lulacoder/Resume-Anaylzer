@@ -2,15 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ArrowLeft, AlertCircle, CheckCircle, Zap, Target, TrendingUp, Shield } from 'lucide-react';
+import { ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/LogoIcon';
 
 export default function SignupPage() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -28,11 +30,11 @@ export default function SignupPage() {
       const supabase = createClient();
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
-        window.location.href = '/dashboard';
+        router.replace('/dashboard');
       }
     };
     checkExistingSession();
-  }, []);
+  }, [router]);
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,31 +74,8 @@ export default function SignupPage() {
     }
   };
 
-  const benefits = [
-    { 
-      icon: Zap, 
-      title: 'AI-Powered Analysis', 
-      description: 'Get instant, detailed feedback powered by advanced AI' 
-    },
-    { 
-      icon: Target, 
-      title: 'Job Match Scoring', 
-      description: 'See how well your resume aligns with job requirements' 
-    },
-    { 
-      icon: TrendingUp, 
-      title: 'Track Progress', 
-      description: 'Monitor improvements and watch your score grow' 
-    },
-    { 
-      icon: Shield, 
-      title: 'Secure & Private', 
-      description: 'Your data is encrypted and never shared' 
-    },
-  ];
-
   return (
-    <div className="min-h-screen flex bg-gradient-warm">
+    <div className="auth-editorial min-h-screen flex">
       {/* Left side - Form */}
       <div className="flex-1 flex flex-col justify-center py-12 px-6 sm:px-12 lg:px-16 xl:px-24">
         <div className={`mx-auto w-full max-w-md transition-all duration-500 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
@@ -114,7 +93,7 @@ export default function SignupPage() {
               <span className="text-xl font-display font-bold text-foreground">Resume Analyzer</span>
             </Link>
             <h1 className="text-3xl font-display font-bold text-foreground">Create your account</h1>
-            <p className="text-muted-foreground mt-2 text-lg">Start your journey to the perfect resume</p>
+            <p className="text-muted-foreground mt-2 text-lg">Start with the resume you have</p>
           </div>
 
           <form onSubmit={handleSignUp} className="space-y-5">
@@ -204,67 +183,13 @@ export default function SignupPage() {
         </div>
       </div>
 
-      {/* Right side - Benefits Panel */}
-      <div className="hidden lg:flex lg:w-[45%] xl:w-[40%] relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-bl from-accent via-primary to-rose" />
-        
-        <div className="absolute top-32 right-10 w-72 h-72 rounded-full bg-white/10 blur-3xl" />
-        <div className="absolute bottom-20 left-10 w-64 h-64 rounded-full bg-white/10 blur-3xl" />
-        
-        <div className={`absolute top-24 right-12 transition-all duration-1000 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`} style={{ transitionDelay: '300ms' }}>
-          <div className="w-48 p-4 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 animate-float">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white text-sm font-bold">
-                JD
-              </div>
-              <div className="text-white text-sm">
-                <div className="font-semibold">Just landed!</div>
-                <div className="text-white/70 text-xs">Dream job at Stripe</div>
-              </div>
-            </div>
-            <div className="flex gap-1">
-              {[...Array(5)].map((_, i) => (
-                <svg key={i} className="w-4 h-4 text-yellow-300" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </svg>
-              ))}
-            </div>
-          </div>
-        </div>
-        
-        <div className="relative z-10 flex flex-col justify-center px-12 xl:px-16">
-          <div className={`transition-all duration-700 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
-            <h2 className="text-4xl xl:text-5xl font-display font-bold text-white leading-tight mb-4">
-              Everything you need<br />
-              <span className="text-white/80">to stand out</span>
-            </h2>
-            <p className="text-white/70 text-lg max-w-md mb-12">
-              Join 50,000+ professionals who&apos;ve transformed their job search with our AI-powered tools.
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-1 gap-4">
-            {benefits.map((benefit, i) => {
-              const Icon = benefit.icon;
-              return (
-                <div 
-                  key={benefit.title}
-                  className={`flex items-start gap-4 p-4 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/10 transition-all duration-500 hover:bg-white/15 ${mounted ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4'}`}
-                  style={{ transitionDelay: `${500 + i * 100}ms` }}
-                >
-                  <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-5 h-5 text-white" />
-                  </div>
-                  <div>
-                    <div className="font-semibold text-white">{benefit.title}</div>
-                    <div className="text-white/70 text-sm">{benefit.description}</div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <aside className="auth-editorial-aside hidden lg:flex">
+        <p className="landing-kicker">Your next chapter</p>
+        <h2>Good work deserves <em>to be seen.</em></h2>
+        <p>Get clear feedback, improve your resume, and prepare for your next opportunity.</p>
+        <div className="auth-aside-rule" />
+        <span>RESUME ANALYZER / YOUR WORKSPACE</span>
+      </aside>
     </div>
   );
 }
