@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { handleAuthError, signInWithRetry } from '@/lib/auth-error-handler';
+import { authenticate } from '@/lib/authenticate';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/LogoIcon';
 
@@ -42,12 +42,10 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const supabase = createClient();
-      await signInWithRetry(supabase, { email, password });
-      router.replace('/dashboard');
+      await authenticate({ action: 'login', email, password });
+      window.location.replace('/dashboard');
     } catch (err) {
-      const authError = handleAuthError(err);
-      setError(authError.userMessage);
+      setError(err instanceof Error ? err.message : 'Sign in failed.');
     } finally {
       setIsLoading(false);
     }

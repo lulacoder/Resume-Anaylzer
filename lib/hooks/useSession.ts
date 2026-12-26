@@ -34,13 +34,12 @@ export function useSession(): UseSessionReturn {
       setUser(null);
       setSession(null);
       previousSessionIdRef.current = null;
-      // Use router.push for smoother navigation
-      router.push('/auth/login');
+      window.location.replace('/auth/login');
     } else {
       setError(result.error || 'Failed to sign out');
     }
     setLoading(false);
-  }, [router]);
+  }, []);
 
   const handleRefreshSession = useCallback(async () => {
     const result = await validateAndRefreshSession();
@@ -116,7 +115,7 @@ export function useSession(): UseSessionReturn {
         } else if (event === 'SIGNED_IN' && newSession) {
           // Only redirect to dashboard if we're on auth pages or root
           const currentPath = window.location.pathname;
-          const isAuthPage = currentPath.startsWith('/auth');
+          const isAuthPage = ['/auth/login', '/auth/signup'].includes(currentPath);
           const isRootPage = currentPath === '/';
           
           if (isAuthPage || isRootPage) {

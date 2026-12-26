@@ -1,31 +1,17 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Bot, Sparkles } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
-import { getAnalysisById } from '@/lib/supabase/queries';
+import { backend, BackendError } from '@/lib/backend';
 import { AnalysisCoachWorkspace } from '@/components/AnalysisCoachWorkspace';
 import { Badge, Card, CardContent } from '@/components/ui';
 import { Button } from '@/components/ui/button';
 
 export default async function AnalysisCoachPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    notFound();
-  }
-
-  let analysis;
-  try {
-    analysis = await getAnalysisById(id, user.id);
-  } catch (error) {
-    console.error('Error fetching analysis for coach page:', error);
-    notFound();
-  }
+  const analysis = await backend('detail', { analysisId: id }).catch((error: unknown) => {
+    if (error instanceof BackendError && [400, 401, 404].includes(error.status)) notFound();
+    throw error;
+  });
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-6 sm:px-6">

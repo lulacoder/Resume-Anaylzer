@@ -1,0 +1,107 @@
+namespace resume
+
+priv fn handle(request: std.json.Value) -> std.json.Value needs { std.sys.Stdio } fails { Failure } {
+    let op = text(request, "op")
+    let input = field(request, "input")
+    if op == "health" {
+        let response = std.json.object()
+        response.push("status", .Str("healthy"))
+        response.push("timestamp", field(request, "now"))
+        response.push("version", field(request, "version"))
+        return response.finish()
+    }
+    if op == "auth" { return authenticate(input)? }
+
+    // Identity comes only from Supabase's verified session, never the request body.
+    let user = call("identity", .Null)?
+    if text(user, "id").is_empty() {
+        fail Failure { status: 401, message: "Unauthorized" }
+    }
+    if op == "analytics" {
+        let event = text(input, "event").trim()
+        if event.is_empty() || event.len() > 120 { fail invalid("Invalid event.") }
+        return call("event", .Str(event))?
+    }
+    if op == "history" {
+        return rows("analyses", "", 20, "id,created_at,job_title,match_score,enhanced_analysis", "created_at")?
+    }
+    if op == "analyze" {
+        call("limit", .Str("analysis"))?
+        return analyze(input)?
+    }
+    let id = text(input, "analysisId")
+    if !valid_id(id) { fail invalid("A valid analysisId is required.") }
+    if op == "metadata" {
+        return one("analyses", id, "id,job_title,job_description,match_score,created_at")?
+    }
+    let report = one("analyses", id, "id,job_title,job_description,match_score,analysis_result,enhanced_analysis,improved_sections,resume_id,created_at")?
+    if op == "detail" {
+        let latest = first(rows("analysis_rewrite_versions", id, 1, "sections", "version_number")?)
+        if latest.is_null() { return report }
+        let detail = std.json.object()
+        for key in ["id", "job_title", "job_description", "match_score", "analysis_result", "enhanced_analysis", "resume_id", "created_at"] {
+            detail.push(key, field(report, key))
+        }
+        detail.push("improved_sections", latest)
+        return detail.finish()
+    }
+    if op == "chat" || op == "rewrite" { call("limit", .Str("chat"))? }
+    coach(op, report, input)?
+}
+
+priv fn valid_id(id: str) -> bool {
+    if id.len() != 36 { return false }
+    for i in 0..36 {
+        let c = id.byte(i)
+        if i == 8 || i == 13 || i == 18 || i == 23 {
+            if c != '-' { return false }
+        } else if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F') {
+            return false
+        }
+    }
+    true
+}
+
+priv fn authenticate(input: std.json.Value) -> std.json.Value needs { std.sys.Stdio } fails { Failure } {
+    let action = text(input, "action")
+    let data = std.json.object()
+    data.push("action", .Str(action.clone()))
+    match action {
+        "login" | "signup" | "reset" => {
+            let email = text(input, "email").trim()
+            if !email.contains("@") || email.len() > 320 { fail invalid("Enter a valid email address.") }
+            data.push("email", .Str(email))
+            if action != "reset" {
+                let password = text(input, "password")
+                if password.is_empty() || password.len() > 4096 || (action == "signup" && password.len() < 6) {
+                    fail invalid("Invalid password length.")
+                }
+                data.push("password", .Str(password))
+            }
+        },
+        "callback" => {
+            let code = text(input, "code")
+            if code.is_empty() { fail invalid("Missing verification code.") }
+            data.push("code", .Str(code))
+        },
+        "password" => {
+            let password = text(input, "password")
+            if password.len() < 6 || password.len() > 4096 { fail invalid("Invalid password length.") }
+            data.push("password", .Str(password))
+        },
+        "profile" => {
+            let name = text(input, "name").trim()
+            if name.len() > 640 { fail invalid("Name too long.") }
+            data.push("name", .Str(name))
+        },
+        "logout" => {},
+        _ => { fail invalid("Unknown authentication action.") },
+    }
+    call("auth", data.finish())?
+}
+
+test "only UUIDs are accepted as report identifiers" {
+    assert valid_id("1234abcd-abcd-1234-9876-123456789abc")
+    assert !valid_id("not-a-report")
+    assert !valid_id("1234abcd-abcd-1234-9876-123456789abz")
+}

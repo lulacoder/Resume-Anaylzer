@@ -1,0 +1,76 @@
+namespace resume
+
+// One request per process. The host sends exactly one JSON line per call.
+// Only the host has credentials, sockets and access to the upload.
+priv struct Failure {
+    status: u64,
+    message: str,
+}
+
+priv fn invalid(message: str) -> Failure {
+    Failure { status: 400, message: message.clone() }
+}
+
+priv fn unavailable() -> Failure {
+    Failure { status: 503, message: "Service temporarily unavailable. Please try again." }
+}
+
+priv fn read() -> std.json.Value needs { std.sys.Stdio } fails { Failure } {
+    let bytes = std.bytes.Bytes.new()
+    while bytes.len() < 8388608 {
+        let count = std.sys.Stdio.read_in(mut bytes) ?? 0
+        if count == 0 { fail unavailable() }
+        if bytes.view_of()[bytes.len() - 1] == '\n' {
+            let value = std.json.Value.parse_bytes(bytes.view_of()) ?? .Null
+            if value.is_object() { return value }
+            fail invalid("Invalid request.")
+        }
+    }
+    fail Failure { status: 413, message: "Request too large." }
+}
+
+priv fn field(value: std.json.Value, key: str) -> std.json.Value {
+    value.get(key) ?? .Null
+}
+
+priv fn text(value: std.json.Value, key: str) -> str {
+    field(value, key).as_str() ?? ""
+}
+
+priv fn number(value: std.json.Value, key: str) -> u64 {
+    field(value, key).as_u64() ?? 0
+}
+
+priv fn send(kind: str, data: std.json.Value) needs { std.sys.Stdio } fails { Failure } {
+    let packet = std.json.object()
+    packet.push("kind", .Str(kind.clone()))
+    packet.push("data", data)
+    let line = packet.finish().encode()
+    line.push("\n")
+    let result = try std.sys.Stdio.write_out(line)
+    if result.is_err() { fail unavailable() }
+}
+
+priv fn call(kind: str, data: std.json.Value) -> std.json.Value needs { std.sys.Stdio } fails { Failure } {
+    send(kind, data)?
+    let reply = read()?
+    let status = number(reply, "status")
+    if status != 200 {
+        if status < 400 || status > 599 { fail unavailable() }
+        fail Failure { status, message: text(reply, "error") }
+    }
+    field(reply, "data")
+}
+
+pub fn main() needs { std.sys.Stdio } fails { Failure } {
+    let body = handle(read()?) catch {
+        Failure { status, message } => {
+            let error = std.json.object()
+            error.push("status", std.json.Value.from_u64(status))
+            error.push("error", .Str(message))
+            send("error", error.finish())?
+            return
+        }
+    }
+    send("result", body)?
+}

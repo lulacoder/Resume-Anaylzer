@@ -1,3 +1,4 @@
+import { authenticate } from './authenticate';
 import { createClient as createBrowserClient } from './supabase/client';
 
 /**
@@ -28,15 +29,7 @@ export async function refreshSession() {
  */
 export async function signOutCompletely() {
   try {
-    const supabase = createBrowserClient();
-    
-    // Sign out from Supabase
-    const { error } = await supabase.auth.signOut();
-    
-    if (error) {
-      console.error('Sign out error:', error);
-      return { success: false, error: error.message };
-    }
+    await authenticate({ action: 'logout' });
 
     // Clear any local storage items
     if (typeof window !== 'undefined') {

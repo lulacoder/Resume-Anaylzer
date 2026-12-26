@@ -10,13 +10,13 @@ An AI-powered web application that analyzes resumes against job descriptions to 
 - **Match Scoring**: Receive a 0-100% compatibility score
 - **Secure Authentication**: Email-based login with Supabase
 - **Data Persistence**: Store and retrieve past analyses
-- **Modern UI**: Built with Next.js 15, React 19, and Tailwind CSS
+- **Modern UI**: Built with Next.js 16, React 19, and Tailwind CSS
 
 ## Tech Stack
 
-- **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS
-- **Backend**: Supabase (PostgreSQL, Authentication, Storage)
-- **AI**: Google Gemini AI (gemini-2.5-flash-preview-04-17)
+- **Frontend**: Next.js 16, React 19, TypeScript, Tailwind CSS
+- **Backend**: Blood 0.0.23 with Supabase PostgreSQL, authentication and storage
+- **AI**: Google Gemini AI (gemini-2.5-flash)
 - **PDF Processing**: PDF.js for text extraction
 - **Charts**: Recharts for data visualization
 - **UI Components**: shadcn/ui with Radix UI primitives
@@ -25,7 +25,7 @@ An AI-powered web application that analyzes resumes against job descriptions to 
 
 ### Prerequisites
 
-- Node.js 20 or later
+- Node.js 24 LTS
 - npm or yarn
 - Supabase account
 - Google Gemini API key
@@ -40,7 +40,7 @@ cd resume-analyzer
 
 2. Install dependencies:
 ```bash
-npm install
+npm ci
 ```
 
 3. Set up environment variables:
@@ -68,6 +68,25 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) to see the application.
 
+## Blood backend
+
+Blood owns request routing, account validation, resume analysis, coaching, prompt construction and version allocation. Each request runs in a new process. The Next.js host handles HTTP, cookies, per-instance rate limits, PDF.js and the Supabase and Gemini SDKs. It binds queries to the verified Supabase user. The child gets JSON lines over private pipes, an empty environment and no service keys.
+
+Web and Vercel builds use the checked-in WASI module through Node. To rebuild it, install [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), Clang 19 and LLD 19. Put `blood` on the path. On Linux with versioned LLVM executables run
+
+```sh
+export BLOOD_CC=clang-19 BLOOD_WASM_LD=wasm-ld-19
+(cd backend && blood check && blood lint && blood test)
+npm run backend:wasm
+npm test
+npm run backend:native
+RESUME_TARGET=native npm test
+```
+
+Commit the regenerated WASM module with changes to the Blood sources. CI rebuilds and compares it. The protocol tests simulate external service replies.
+
+For a Linux desktop, build the native executable as above, then run `npm run build` and `npm run desktop`. Open the local address printed by Next.js. The native backend uses the same browser interface, credentials and online services as the web build. Use that origin when configuring Supabase redirects.
+
 ## Available Scripts
 
 - `npm run dev` - Start development server
@@ -91,7 +110,7 @@ Open [http://localhost:3000](http://localhost:3000) to see the application.
 ├── lib/                     # Utility functions and configurations
 ├── types/                   # TypeScript type definitions
 ├── public/                  # Static assets
-├── __tests__/               # Test files
+├── backend/                 # Blood package, WASI module and protocol tests
 └── .kiro/                   # Kiro AI assistant configuration
 ```
 

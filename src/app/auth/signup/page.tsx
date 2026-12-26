@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { authenticate } from '@/lib/authenticate';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -55,20 +56,10 @@ export default function SignupPage() {
     }
 
     try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-      });
-
-      if (error) {
-        setError(error.message);
-      } else {
-        setSuccess('Check your email to confirm your account before signing in.');
-      }
+      await authenticate({ action: 'signup', email, password });
+      setSuccess('Check your email to confirm your account before signing in.');
     } catch (err) {
-      console.error('Signup error:', err);
-      setError('An unexpected error occurred. Please try again.');
+      setError(err instanceof Error ? err.message : 'Sign up failed.');
     } finally {
       setIsLoading(false);
     }

@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle, Mail } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { authenticate } from '@/lib/authenticate';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,18 +22,7 @@ export default function ForgotPasswordPage() {
     setSuccess(null);
 
     try {
-      const supabase = createClient();
-      const redirectTo = typeof window !== 'undefined'
-        ? `${window.location.origin}/auth/login`
-        : undefined;
-
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo,
-      });
-
-      if (resetError) {
-        throw resetError;
-      }
+      await authenticate({ action: 'reset', email });
 
       setSuccess('Password reset link sent. Check your email inbox.');
     } catch (submitError) {
