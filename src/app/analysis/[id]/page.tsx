@@ -1,32 +1,18 @@
-import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import { AnalysisResult } from '@/components/AnalysisResult';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { ArrowLeft, Bot, CheckCircle2, FileText, Sparkles } from 'lucide-react';
-import { getAnalysisById } from '@/lib/supabase/queries';
+import { backend, BackendError } from '@/lib/backend';
 
 export default async function AnalysisDetailPage({ params }: { params: Promise<{ id: string }> }) {
   // Await params in Next.js 15
   const { id } = await params;
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    notFound();
-  }
-
-  let analysis;
-  try {
-    analysis = await getAnalysisById(id, user.id);
-  } catch (error) {
-    console.error('Error fetching analysis:', error);
-    notFound();
-  }
+  const analysis = await backend('detail', { analysisId: id }).catch((error: unknown) => {
+    if (error instanceof BackendError && [400, 401, 404].includes(error.status)) notFound();
+    throw error;
+  });
 
   return (
     <div className="editorial-page container mx-auto p-4 max-w-7xl">

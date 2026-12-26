@@ -20,13 +20,21 @@ Create these policies for the `resumes` bucket:
 ```sql
 CREATE POLICY "Allow authenticated uploads" ON storage.objects
 FOR INSERT TO authenticated
-WITH CHECK (bucket_id = 'resumes');
+WITH CHECK (bucket_id = 'resumes' AND (storage.foldername(name))[1] = auth.uid()::text);
 ```
 
 **Policy 2: Allow users to read their own files**
 ```sql
 CREATE POLICY "Allow users to read own files" ON storage.objects
 FOR SELECT TO authenticated
+USING (bucket_id = 'resumes' AND (storage.foldername(name))[1] = auth.uid()::text);
+```
+
+**Policy 3. Allow cleanup after an incomplete analysis**
+
+```sql
+CREATE POLICY "Allow users to remove own files" ON storage.objects
+FOR DELETE TO authenticated
 USING (bucket_id = 'resumes' AND (storage.foldername(name))[1] = auth.uid()::text);
 ```
 
@@ -64,6 +72,7 @@ CREATE TABLE analyses (
   job_title TEXT,
   job_description TEXT,
   analysis_result JSONB,
+  enhanced_analysis JSONB,
   match_score INTEGER CHECK (match_score >= 0 AND match_score <= 100),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -71,6 +80,19 @@ CREATE TABLE analyses (
 CREATE INDEX idx_analyses_user_id ON analyses(user_id);
 CREATE INDEX idx_analyses_resume_id ON analyses(resume_id);
 ```
+
+For a fresh database, enable row-level security and apply the SQL files in `supabase/migrations` in timestamp order after creating the tables.
+
+```sql
+ALTER TABLE public.resumes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.analyses ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Manage own resumes" ON public.resumes FOR ALL TO authenticated
+  USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+CREATE POLICY "Manage own analyses" ON public.analyses FOR ALL TO authenticated
+  USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+```
+
+For each trusted app origin allow `/auth/callback` and `/auth/callback?recovery=1` in Supabase Auth redirect URLs. Open confirmation and reset emails in the same browser that made the request so it has the PKCE cookie.
 
 ## Troubleshooting
 

@@ -10,6 +10,11 @@ const withSerwist = withSerwistInit({
 const nextConfig: NextConfig = {
   // Production optimizations
   poweredByHeader: false,
+  serverExternalPackages: ['pdfjs-dist'],
+  outputFileTracingIncludes: {
+    '/api/analyze': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'],
+    '/*': ['./backend/wasi.mjs', './backend/resume.wasm'],
+  },
   compress: true,
   
   // Acknowledge Turbopack (default in Next.js 16)

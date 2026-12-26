@@ -41,4 +41,6 @@ lerna-debug.log*
 /public/sw.js
 /public/sw.js.map
 /public/workbox-*.js
-/public/workbox-*.js.map
+/public/workbox-*.js.map
+/backend/resume
+/backend/resume.exe

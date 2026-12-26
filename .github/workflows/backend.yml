@@ -1,0 +1,52 @@
+name: Blood backend
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      BLOOD_CC: clang-19
+      BLOOD_WASM_LD: wasm-ld-19
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install LLVM 19 and Blood 0.0.23
+        run: |
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o /tmp/llvm.key
+          sudo install -m 0644 /tmp/llvm.key /usr/share/keyrings/llvm.asc
+          echo 'deb [signed-by=/usr/share/keyrings/llvm.asc] https://apt.llvm.org/jammy/ llvm-toolchain-jammy-19 main' | sudo tee /etc/apt/sources.list.d/llvm19.list
+          sudo apt-get update -qq
+          sudo apt-get install -y clang-19 lld-19
+          curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.23/blood-0.0.23-linux-x86_64.tar.gz -o /tmp/blood.tar.gz
+          echo '22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a  /tmp/blood.tar.gz' | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/blood"
+          tar xzf /tmp/blood.tar.gz -C "$RUNNER_TEMP/blood"
+          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+      - name: Compile and verify both targets
+        working-directory: backend
+        run: |
+          blood check
+          blood lint
+          blood test
+          blood build -o resume
+          blood build --target wasm32-wasip1 -o /tmp/compiled.wasm
+          cmp resume.wasm /tmp/compiled.wasm
+      - run: npm ci
+      - run: npm test
+      - run: RESUME_TARGET=native npm test
+      - run: npx eslint backend lib/backend lib/authenticate.ts lib/parsePdf.ts src/app/api src/app/auth/callback src/app/auth/signout src/app/auth/password
+      - run: npm run type-check
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon

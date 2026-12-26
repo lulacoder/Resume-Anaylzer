@@ -1,0 +1,49 @@
+namespace resume
+
+// The host binds user_id on every read and write in addition to database RLS.
+priv fn rows(table: str, id: str, limit: u64, columns: str, order: str) -> std.json.Value needs { std.sys.Stdio } fails { Failure } {
+    let query = std.json.object()
+    query.push("table", .Str(table.clone()))
+    query.push("columns", .Str(columns.clone()))
+    query.push("id", .Str(id.clone()))
+    query.push("order", .Str(order.clone()))
+    query.push("limit", std.json.Value.from_u64(limit))
+    call("read", query.finish())?
+}
+
+priv fn first(list: std.json.Value) -> std.json.Value {
+    list.at(0) ?? .Null
+}
+
+priv fn one(table: str, id: str, columns: str) -> std.json.Value needs { std.sys.Stdio } fails { Failure } {
+    if !valid_id(id) { fail invalid("Missing record identifier.") }
+    let row = first(rows(table, id, 1, columns, "")?)
+    if row.is_null() { fail Failure { status: 404, message: "Record not found." } }
+    row
+}
+
+priv fn save(table: str, data: std.json.Value) -> std.json.Value needs { std.sys.Stdio } fails { Failure } {
+    let query = std.json.object()
+    query.push("table", .Str(table.clone()))
+    query.push("values", data)
+    call("save", query.finish())?
+}
+
+priv fn version(table: str, id: str, data: std.json.Value) -> std.json.Value needs { std.sys.Stdio } fails { Failure } {
+    // Concurrent inserts can contend on (analysis_id, version_number).
+    for attempt in 0..5 {
+        let last = first(rows(table, id, 1, "version_number", "version_number")?)
+        let query = std.json.object()
+        query.push("table", .Str(table.clone()))
+        query.push("values", data)
+        query.push("version", std.json.Value.from_u64(number(last, "version_number") + 1))
+        let saved = call("save", query.finish()) catch {
+            Failure { status, message } => {
+                if status == 409 { continue }
+                fail Failure { status, message }
+            }
+        }
+        return saved
+    }
+    fail Failure { status: 409, message: "Could not save this version. Please retry." }
+}

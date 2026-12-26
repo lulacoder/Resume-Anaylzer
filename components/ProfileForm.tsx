@@ -7,7 +7,7 @@ import { Label } from './ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { Separator } from './ui/separator';
-import { createClient } from '@/lib/supabase/client';
+import { authenticate } from '@/lib/authenticate';
 import { useRouter } from 'next/navigation';
 import { User, Mail, Bell, Shield, Moon, Sun, Monitor, Link2, Trash2, Check, AlertCircle } from 'lucide-react';
 
@@ -58,18 +58,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
     setMessage(null);
 
     try {
-      const supabase = createClient();
-      
-      const { error } = await supabase.auth.updateUser({
-        data: {
-          full_name: displayName,
-          display_name: displayName,
-        }
-      });
-
-      if (error) {
-        throw error;
-      }
+      await authenticate({ action: 'profile', name: displayName });
 
       localStorage.setItem('theme', theme);
       localStorage.setItem('notifications', notifications.toString());

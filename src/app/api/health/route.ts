@@ -1,12 +1,5 @@
-import { NextResponse } from 'next/server';
+import { respond } from '@/lib/backend';
 
-export async function GET() {
-  return NextResponse.json(
-    { 
-      status: 'healthy', 
-      timestamp: new Date().toISOString(),
-      version: process.env.npm_package_version || '1.0.0'
-    },
-    { status: 200 }
-  );
+export function GET(request: Request) {
+  return respond('health', {}, request);
 }

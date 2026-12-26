@@ -1,9 +1,8 @@
-import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { DashboardAnalysisCard } from '@/components/DashboardAnalysisCard';
 import { Button } from '@/components/ui/button';
-import { getUserAnalysisHistory } from '@/lib/supabase/queries';
+import { backend, BackendError } from '@/lib/backend';
 import type { EnhancedAnalysisResult } from '@/types/index';
 import { Plus, FileText, Sparkles } from 'lucide-react';
 
@@ -16,19 +15,10 @@ interface DashboardAnalysis {
 }
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/auth/login');
-  }
-
-  let analyses: DashboardAnalysis[] = [];
-  try {
-    analyses = await getUserAnalysisHistory(user.id, 20);
-  } catch (error) {
-    console.error('Error fetching analyses:', error);
-  }
+  const analyses: DashboardAnalysis[] = await backend('history').catch((error: unknown) => {
+    if (error instanceof BackendError && error.status === 401) redirect('/auth/login');
+    throw error;
+  });
 
   return (
     <div className="min-h-screen bg-background">
